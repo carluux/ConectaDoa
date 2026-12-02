@@ -12,6 +12,8 @@ fs.mkdirSync(path.join(__dirname, 'data'), { recursive: true });
 const db = new DatabaseSync(process.env.DB_PATH || path.join(__dirname, 'data', 'conectadoa.db'));
 
 db.exec(`PRAGMA journal_mode=WAL;
+PRAGMA foreign_keys=ON;
+PRAGMA trusted_schema=OFF;
 CREATE TABLE IF NOT EXISTS pontos(
   id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, bairro TEXT NOT NULL,
   categoria TEXT NOT NULL CHECK(categoria IN('Alimentos','Roupas','Higiene')),
@@ -186,16 +188,20 @@ if (db.prepare('SELECT COUNT(*) n FROM eventos_arte').get().n === 0 && process.e
 // ---------- Validação ConectaDoa ----------
 const CAMPOS = { nome: [3, 100], bairro: [2, 60], endereco: [5, 150], descricao: [10, 500], horario: [3, 80] };
 const CATS = ['Alimentos', 'Roupas', 'Higiene'];
+const sanitizar = (v, max = 500) => (typeof v === 'string'
+  ? v.replace(/\0/g, '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max)
+  : '');
+
 function validar(b) {
   b = b && typeof b === 'object' && !Array.isArray(b) ? b : {};
-  const e = {}, d = {}, lim = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+  const e = {}, d = {};
   for (const [k, [mi, ma]] of Object.entries(CAMPOS)) {
-    d[k] = lim(b[k]);
+    d[k] = sanitizar(b[k], ma + 10);
     if (d[k].length < mi || d[k].length > ma) e[k] = `${k}: use de ${mi} a ${ma} caracteres.`;
   }
-  d.categoria = lim(b.categoria); if (!CATS.includes(d.categoria)) e.categoria = 'categoria inválida.';
-  d.urgencia = lim(b.urgencia) || 'disponivel'; if (!['disponivel', 'urgente'].includes(d.urgencia)) e.urgencia = 'status inválido.';
-  d.itensUrgentes = d.urgencia === 'urgente' ? lim(b.itensUrgentes).slice(0, 200) : '';
+  d.categoria = sanitizar(b.categoria, 30); if (!CATS.includes(d.categoria)) e.categoria = 'categoria inválida.';
+  d.urgencia = sanitizar(b.urgencia, 20) || 'disponivel'; if (!['disponivel', 'urgente'].includes(d.urgencia)) e.urgencia = 'status inválido.';
+  d.itensUrgentes = d.urgencia === 'urgente' ? sanitizar(b.itensUrgentes, 200) : '';
 
   let w = String(b.whats ?? '').replace(/\D/g, '');
   if (w.length === 10 || w.length === 11) w = '55' + w;
@@ -210,22 +216,21 @@ function validar(b) {
 const CATS_ARTE = ['Dança', 'Música', 'Artes Visuais', 'Leitura', 'Lutas & Capoeira'];
 function validarArte(b) {
   b = b && typeof b === 'object' && !Array.isArray(b) ? b : {};
-  const lim = (v, max = 200) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
-  const titulo = lim(b.titulo, 120);
-  const categoria = lim(b.categoria, 50);
-  const bairro = lim(b.bairro, 60);
-  const endereco = lim(b.endereco, 180);
-  const data_horario = lim(b.data_horario, 80);
-  const entrada = lim(b.entrada, 80);
-  const descricao = lim(b.descricao, 400);
-  const organizador = lim(b.organizador, 100);
+  const titulo = sanitizar(b.titulo, 120);
+  const categoria = sanitizar(b.categoria, 50);
+  const bairro = sanitizar(b.bairro, 60);
+  const endereco = sanitizar(b.endereco, 180);
+  const data_horario = sanitizar(b.data_horario, 80);
+  const entrada = sanitizar(b.entrada, 80);
+  const descricao = sanitizar(b.descricao, 400);
+  const organizador = sanitizar(b.organizador, 100);
   const destaque = b.destaque ? 1 : 0;
 
   let contato = String(b.contato ?? '').replace(/\D/g, '');
   if (contato.length === 10 || contato.length === 11) contato = '55' + contato;
 
-  const rawInsta = lim(b.instagram, 40).replace(/^@+/, '');
+  const rawInsta = sanitizar(b.instagram, 40).replace(/^@+/, '');
   if (rawInsta && !/^[a-zA-Z0-9._]{1,30}$/.test(rawInsta)) {
     throw falha(422, 'Instagram inválido. Informe apenas o @usuário (letras, números, ponto ou underline).');
   }
@@ -339,7 +344,8 @@ async function api(req, res, url) {
 
   const r = p.match(/^\/api\/pontos\/(\d{1,12})$/);
   if (r) {
-    const id = +r[1];
+    const id = Number.parseInt(r[1], 10);
+    if (!Number.isSafeInteger(id) || id <= 0) throw falha(400, 'ID inválido.');
     const row = db.prepare('SELECT chave_hash h FROM pontos WHERE id=?').get(id);
     if (!row) throw falha(404, 'Ponto não encontrado.');
 
@@ -399,7 +405,8 @@ async function api(req, res, url) {
 
   const rConn = p.match(/^\/api\/arte\/(\d{1,12})\/conectar$/);
   if (rConn && m === 'POST') {
-    const id = +rConn[1];
+    const id = Number.parseInt(rConn[1], 10);
+    if (!Number.isSafeInteger(id) || id <= 0) throw falha(400, 'ID inválido.');
     if (limitar('conn' + ip + ':' + id, 3, 3600000)) {
       throw falha(429, 'Limite de interações atingido para este evento.');
     }
@@ -411,7 +418,8 @@ async function api(req, res, url) {
 
   const rArte = p.match(/^\/api\/arte\/(\d{1,12})$/);
   if (rArte) {
-    const id = +rArte[1];
+    const id = Number.parseInt(rArte[1], 10);
+    if (!Number.isSafeInteger(id) || id <= 0) throw falha(400, 'ID inválido.');
     const row = db.prepare('SELECT chave_hash h FROM eventos_arte WHERE id=?').get(id);
     if (!row) throw falha(404, 'Evento não encontrado.');
 
@@ -452,8 +460,10 @@ function estatico(req, res, url) {
 http.createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '0');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://unpkg.com https://cdn.jsdelivr.net https://fonts.gstatic.com; connect-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://nominatim.openstreetmap.org; img-src 'self' data: https://images.unsplash.com; base-uri 'none'; frame-ancestors 'none'");
+  res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://unpkg.com https://cdn.jsdelivr.net https://fonts.gstatic.com; connect-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://nominatim.openstreetmap.org https://overpass-api.de; img-src 'self' data: https://images.unsplash.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
   try {
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/')) await api(req, res, url); else estatico(req, res, url);
