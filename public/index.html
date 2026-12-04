@@ -7,6 +7,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath fill='%23ffffff' d='M32 48.5S15 37.3 15 25.5A9.5 9.5 0 0 1 32 19.7a9.5 9.5 0 0 1 17 5.8C49 37.3 32 48.5 32 48.5z'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -23,40 +25,41 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade-up { animation: fadeUp 0.35s ease-out forwards; }
+    .leaflet-popup-content-wrapper { border-radius: 14px; font-family: 'Inter', sans-serif; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-950">
 
   <!-- Navbar -->
   <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <a href="/index.html" class="flex items-center gap-2.5 group">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform">
-          <i class="ph-fill ph-hand-heart text-2xl"></i>
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <a href="/index.html" class="flex items-center gap-2 group shrink-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform">
+          <i class="ph-fill ph-hand-heart text-xl sm:text-2xl"></i>
         </div>
         <div>
-          <span class="font-display font-extrabold text-xl tracking-tight text-slate-900">Conecta<span class="text-emerald-600">Doa</span></span>
+          <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-slate-900">Conecta<span class="text-emerald-600">Doa</span></span>
           <span class="hidden sm:block text-[11px] font-medium text-slate-500 -mt-1">Rede Solidária Comunitária</span>
         </div>
       </a>
 
-      <nav class="flex items-center gap-2 sm:gap-3">
-        <a href="/index.html" class="text-sm font-semibold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl transition-colors">
+      <nav class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <a href="/index.html" class="hidden sm:inline-flex text-sm font-semibold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl transition-colors whitespace-nowrap">
           Pontos de Coleta
         </a>
-        <a href="/sobre.html" class="hidden md:inline-flex text-sm font-semibold text-slate-600 hover:text-emerald-700 hover:bg-slate-100 px-3 py-2 rounded-xl transition-colors">
+        <a href="/sobre.html" class="hidden md:inline-flex text-sm font-semibold text-slate-600 hover:text-emerald-700 hover:bg-slate-100 px-3 py-2 rounded-xl transition-colors whitespace-nowrap">
           Sobre Nós
         </a>
 
-        <a href="/conectarte.html" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#8E32A3] bg-[#F3E5F7] hover:bg-[#e8cef0] border border-[#B84FCE]/30 px-3 py-2 rounded-xl transition">
+        <a href="/conectarte.html" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#8E32A3] bg-[#F3E5F7] hover:bg-[#e8cef0] border border-[#B84FCE]/30 px-2.5 sm:px-3 py-2 rounded-xl transition whitespace-nowrap">
           <i class="ph-fill ph-paint-brush-broad text-base text-[#B84FCE]"></i>
           <span>ConectaArte</span>
         </a>
-        <span id="badgeAdmin" class="hidden items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1.5 rounded-xl">
+        <span id="badgeAdmin" class="hidden items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-2.5 py-1.5 rounded-xl whitespace-nowrap">
           <i class="ph-fill ph-shield-check text-amber-600 text-base"></i>
-          <span>Modo Admin</span>
+          <span class="hidden sm:inline">Modo Admin</span>
         </span>
-        <button id="btnAbrirModal" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm shadow-emerald-600/25 transition-all cursor-pointer">
+        <button id="btnAbrirModal" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl shadow-sm shadow-emerald-600/25 transition-all cursor-pointer whitespace-nowrap">
           <i class="ph-bold ph-plus-circle text-lg"></i>
           <span class="hidden sm:inline">Cadastrar ponto</span>
         </button>
@@ -111,7 +114,7 @@
             <input id="searchInput" type="search" placeholder="Buscar por bairro, nome da ONG ou item..."
               class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all" />
           </div>
-          <button id="btnPertoDeMim" type="button" title="Detectar meu bairro e ONGs próximas pelo GPS"
+          <button id="btnPertoDeMim" type="button" title="Ativar GPS, abrir mapa e calcular distâncias em km"
             class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs px-3 py-2.5 rounded-xl shrink-0 transition-colors cursor-pointer">
             <i class="ph-fill ph-crosshair text-base text-emerald-600"></i>
             <span class="hidden sm:inline">Perto de mim</span>
@@ -144,10 +147,51 @@
       </div>
     </div>
 
+    <!-- Mapa Interativo por Geolocalização (Meta 03) -->
+    <section class="mt-6 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i class="ph-fill ph-map-trifold text-lg"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-sm sm:text-base text-slate-900">Mapa Interativo por Geolocalização (GPS)</h2>
+            <p id="statusMapa" class="text-xs text-slate-500">Visualize os pontos de coleta e calcule a distância em km até você.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnCentralizarGps" type="button"
+            class="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl transition cursor-pointer">
+            <i class="ph-fill ph-navigation-arrow"></i>
+            <span>Minha localização (km)</span>
+          </button>
+          <button id="btnToggleMapa" type="button"
+            class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3 py-2 rounded-xl transition cursor-pointer">
+            <i id="iconToggleMapa" class="ph-bold ph-eye-slash"></i>
+            <span id="txtToggleMapa">Ocultar mapa</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="boxMapaWrapper" class="relative">
+        <div id="mapaInterativo" class="w-full h-[320px] sm:h-[380px] z-10"></div>
+        <div class="px-4 py-2.5 bg-white border-t border-slate-100 flex flex-wrap items-center gap-4 text-[11px] font-medium text-slate-600">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Você (GPS)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Alimentos</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Roupas</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span> Higiene</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Instituições da região (OSM)</span>
+        </div>
+      </div>
+    </section>
+
     <!-- Cabeçalho da Lista -->
     <div class="flex flex-wrap items-center justify-between gap-2 mt-8 mb-5">
       <div class="flex items-center gap-2">
         <h2 class="text-lg sm:text-xl font-bold text-slate-900">Pontos de coleta cadastrados</h2>
+        <span id="badgeOrdenadoDist" class="hidden text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">
+          Ordenado do mais próximo
+        </span>
       </div>
       <span id="contador" class="text-xs font-semibold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">
         Carregando...
@@ -304,17 +348,158 @@
     const baseUrl = window.location.port === '5500' ? 'http://127.0.0.1:3000' : '';
     const STORAGE_KEY = 'conectadoa_chaves_v1';
     const ADMIN_KEY = 'conectadoa_admin_token';
+    const GEO_CACHE_KEY = 'conectadoa_geo_cache_v1';
 
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const lerChaves = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } };
     const gravarChaves = obj => localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
     const lerAdminToken = () => sessionStorage.getItem(ADMIN_KEY) || '';
+    const lerGeoCache = () => { try { return JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || '{}'); } catch { return {}; } };
+    const gravarGeoCache = obj => localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(obj));
 
     const coresCategoria = {
-      'Alimentos': { badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', border: 'border-t-emerald-500', icon: 'ph-bowl-food' },
-      'Roupas': { badge: 'bg-sky-50 text-sky-700 border-sky-200', border: 'border-t-sky-500', icon: 'ph-t-shirt' },
-      'Higiene': { badge: 'bg-purple-50 text-purple-700 border-purple-200', border: 'border-t-purple-500', icon: 'ph-sparkle' }
+      'Alimentos': { badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', border: 'border-t-emerald-500', icon: 'ph-bowl-food', hex: '#059669' },
+      'Roupas': { badge: 'bg-sky-50 text-sky-700 border-sky-200', border: 'border-t-sky-500', icon: 'ph-t-shirt', hex: '#0284c7' },
+      'Higiene': { badge: 'bg-purple-50 text-purple-700 border-purple-200', border: 'border-t-purple-500', icon: 'ph-sparkle', hex: '#7c3aed' }
     };
+
+    // --- Estado e Funções do Mapa Interativo (Leaflet) ---
+    let mapa = null;
+    let camadaMarcadores = null;
+    let marcadorUsuario = null;
+    let userCoords = null; // { lat, lon }
+    let mapaVisivel = true;
+
+    function iniciarMapa() {
+      if (mapa || typeof L === 'undefined') return;
+      mapa = L.map('mapaInterativo').setView([-23.489, -46.602], 12); // Zona Norte / São Paulo padrão
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(mapa);
+      camadaMarcadores = L.layerGroup().addTo(mapa);
+    }
+
+    function criarPinoColorido(corHex, pulsar = false) {
+      return L.divIcon({
+        className: '',
+        html: `<div style="width:18px;height:18px;border-radius:9999px;background:${corHex};border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.35);${pulsar ? 'outline:4px solid rgba(37,99,235,0.28);' : ''}"></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+        popupAnchor: [0, -10]
+      });
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatarDistancia(km) {
+      if (!Number.isFinite(km)) return '';
+      return km < 1 ? `A ${Math.round(km * 1000)} m de você` : `A ${km.toFixed(1).replace('.', ',')} km de você`;
+    }
+
+    async function geocodificarPonto(p) {
+      const cache = lerGeoCache();
+      const chave = `${p.endereco}, ${p.bairro}`.toLowerCase().trim();
+      if (cache[chave]) return cache[chave];
+
+      try {
+        const q = encodeURIComponent(`${p.endereco}, ${p.bairro}, São Paulo, Brasil`);
+        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${q}`);
+        if (!r.ok) return null;
+        const arr = await r.json();
+        if (arr && arr[0]) {
+          const coords = { lat: Number(arr[0].lat), lon: Number(arr[0].lon) };
+          cache[chave] = coords;
+          gravarGeoCache(cache);
+          return coords;
+        }
+      } catch {}
+      return null;
+    }
+
+    async function geocodificarTodosPontos() {
+      for (const p of todosPontos) {
+        if (!p.coords) {
+          p.coords = await geocodificarPonto(p);
+        }
+        if (p.coords && userCoords) {
+          p.distanciaKm = haversineKm(userCoords.lat, userCoords.lon, p.coords.lat, p.coords.lon);
+        }
+      }
+      atualizarMarcadoresMapa();
+      renderizar();
+    }
+
+    function atualizarMarcadoresMapa() {
+      if (!mapa || !camadaMarcadores) return;
+      camadaMarcadores.clearLayers();
+      const bounds = [];
+
+      if (userCoords) {
+        if (marcadorUsuario) marcadorUsuario.remove();
+        marcadorUsuario = L.marker([userCoords.lat, userCoords.lon], { icon: criarPinoColorido('#2563eb', true) })
+          .addTo(mapa)
+          .bindPopup('<strong>Você está aqui</strong><br><span style="font-size:12px;color:#475569;">Sua posição atual via GPS</span>');
+        bounds.push([userCoords.lat, userCoords.lon]);
+      }
+
+      for (const p of todosPontos) {
+        if (!p.coords) continue;
+        const cor = (coresCategoria[p.categoria] || coresCategoria['Alimentos']).hex;
+        const dist = Number.isFinite(p.distanciaKm) ? `<div style="font-size:11px;font-weight:700;color:#0284c7;margin-top:2px;">📍 ${esc(formatarDistancia(p.distanciaKm))}</div>` : '';
+        const msgWhats = encodeURIComponent(`Olá! Vi o ponto "${p.nome}" no ConectaDoa e gostaria de fazer uma doação.`);
+        const whatsUrl = `https://wa.me/${String(p.whats).replace(/\D/g, '')}?text=${msgWhats}`;
+
+        L.marker([p.coords.lat, p.coords.lon], { icon: criarPinoColorido(cor) })
+          .addTo(camadaMarcadores)
+          .bindPopup(`
+            <div style="min-width:190px;">
+              <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:${cor};">${esc(p.categoria)}</span>
+              <strong style="display:block;font-size:13px;color:#0f172a;margin-top:2px;">${esc(p.nome)}</strong>
+              <span style="display:block;font-size:11px;color:#64748b;margin-top:2px;">${esc(p.endereco)}</span>
+              ${dist}
+              <a href="${whatsUrl}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;background:#059669;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;text-decoration:none;">Falar no WhatsApp</a>
+            </div>
+          `);
+        bounds.push([p.coords.lat, p.coords.lon]);
+      }
+
+      for (const loc of locaisExternosCache) {
+        if (!Number.isFinite(loc.lat) || !Number.isFinite(loc.lon)) continue;
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.nome + ' ' + loc.endereco)}`;
+        L.marker([loc.lat, loc.lon], { icon: criarPinoColorido('#f59e0b') })
+          .addTo(camadaMarcadores)
+          .bindPopup(`
+            <div style="min-width:190px;">
+              <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:#d97706;">${esc(loc.subtipo)}</span>
+              <strong style="display:block;font-size:13px;color:#0f172a;margin-top:2px;">${esc(loc.nome)}</strong>
+              <span style="display:block;font-size:11px;color:#64748b;margin-top:2px;">${esc(loc.endereco)}</span>
+              <div style="font-size:11px;font-weight:700;color:#0284c7;margin-top:2px;">📍 ${esc(formatarDistancia(loc.distanciaKm))}</div>
+              <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;background:#0284c7;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;text-decoration:none;">Ver no Google Maps</a>
+            </div>
+          `);
+        bounds.push([loc.lat, loc.lon]);
+      }
+
+      if (bounds.length > 0) {
+        mapa.fitBounds(bounds, { padding: [35, 35], maxZoom: 15 });
+      }
+    }
+
+    $('btnToggleMapa').addEventListener('click', () => {
+      mapaVisivel = !mapaVisivel;
+      $('boxMapaWrapper').classList.toggle('hidden', !mapaVisivel);
+      $('iconToggleMapa').className = mapaVisivel ? 'ph-bold ph-eye-slash' : 'ph-bold ph-eye';
+      $('txtToggleMapa').textContent = mapaVisivel ? 'Ocultar mapa' : 'Mostrar mapa';
+      if (mapaVisivel && mapa) setTimeout(() => mapa.invalidateSize(), 150);
+    });
 
     function toast(msg) {
       $('toastMsg').textContent = msg;
@@ -429,7 +614,7 @@
 
       gridExt.innerHTML = locaisExternosCache.map((loc, idx) => {
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.nome + ' ' + loc.endereco)}`;
-        const distTexto = loc.distanciaKm < 1 ? `${Math.round(loc.distanciaKm * 1000)} m de você` : `${loc.distanciaKm} km de você`;
+        const distTexto = loc.distanciaKm < 1 ? `${Math.round(loc.distanciaKm * 1000)} m de você` : `${loc.distanciaKm.toFixed(1).replace('.', ',')} km de você`;
 
         return `
           <article class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-sky-500 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden animate-fade-up">
@@ -486,6 +671,7 @@
         todosPontos = Array.isArray(data) ? data : (data.dados || data.pontos || []);
         atualizarStats();
         renderizar();
+        geocodificarTodosPontos();
       } catch {
         $('grid').innerHTML = '';
         $('contador').textContent = 'Offline';
@@ -515,7 +701,7 @@
       const cat = $('categoryFilter').value;
       const urg = $('onlyUrgent').checked;
 
-      const filtrados = todosPontos.filter(p => {
+      let filtrados = todosPontos.filter(p => {
         if (cat && p.categoria !== cat) return false;
         if (urg && p.urgencia !== 'urgente') return false;
         if (q) {
@@ -524,6 +710,12 @@
         }
         return true;
       });
+
+      // Ordena automaticamente por proximidade (km) quando o GPS estiver ativo
+      if (userCoords) {
+        filtrados = [...filtrados].sort((a, b) => (a.distanciaKm ?? 9999) - (b.distanciaKm ?? 9999));
+        $('badgeOrdenadoDist').classList.remove('hidden');
+      }
 
       $('contador').textContent = `${filtrados.length} ponto(s) cadastrado(s)`;
 
@@ -548,26 +740,32 @@
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.endereco + ', ' + p.bairro)}`;
         const msgWhats = encodeURIComponent(`Olá! Vi o ponto "${p.nome}" no ConectaDoa e gostaria de fazer uma doação.`);
         const whatsUrl = `https://wa.me/${String(p.whats).replace(/\D/g, '')}?text=${msgWhats}`;
+        const distBadge = Number.isFinite(p.distanciaKm)
+          ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200"><i class="ph-fill ph-navigation-arrow"></i> ${esc(formatarDistancia(p.distanciaKm))}</span>`
+          : '';
 
         return `
           <article class="bg-white rounded-2xl border border-slate-200/90 border-t-4 ${estilo.border} shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden animate-fade-up">
             <div class="p-5">
               <!-- Badges Topo -->
-              <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
                 <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border ${estilo.badge}">
                   <i class="ph-fill ${estilo.icon}"></i>
                   ${esc(p.categoria)}
                 </span>
 
-                ${isUrgente
-                  ? `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">
-                      <span class="w-2 h-2 rounded-full bg-amber-600 animate-pulse"></span>
-                      Doação urgente
-                    </span>`
-                  : `<span class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">
-                      <i class="ph-fill ph-check-circle"></i> Disponível
-                    </span>`
-                }
+                <div class="flex items-center gap-1.5">
+                  ${distBadge}
+                  ${isUrgente
+                    ? `<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">
+                        <span class="w-2 h-2 rounded-full bg-amber-600 animate-pulse"></span>
+                        Urgente
+                      </span>`
+                    : `<span class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">
+                        <i class="ph-fill ph-check-circle"></i> Disponível
+                      </span>`
+                  }
+                </div>
               </div>
 
               <!-- Título e Local -->
@@ -707,21 +905,24 @@
       }
     });
 
-    $('btnPertoDeMim').addEventListener('click', () => {
-      const btn = $('btnPertoDeMim');
+    async function ativarGeolocalizacao(filtrarBairro = true) {
       if (!navigator.geolocation) {
         alert('Seu navegador não suporta geolocalização.');
         return;
       }
 
+      const btn = $('btnPertoDeMim');
       const htmlOriginal = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin text-base"></i><span>Buscando...</span>';
+      btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin text-base"></i><span>Localizando...</span>';
+      $('statusMapa').textContent = 'Obtendo sua posição GPS e calculando distâncias em km...';
 
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           try {
             const { latitude, longitude } = pos.coords;
+            userCoords = { lat: latitude, lon: longitude };
+
             const [respGeo, respExt] = await Promise.all([
               fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=pt-BR`),
               fetch(`${baseUrl}/api/externos?tipo=doa&lat=${latitude}&lon=${longitude}`)
@@ -734,10 +935,12 @@
             const extJson = await respExt.json().catch(() => ({ dados: [] }));
             locaisExternosCache = extJson.dados || [];
 
-            if (bairro) $('searchInput').value = bairro;
+            if (filtrarBairro && bairro) $('searchInput').value = bairro;
+            $('statusMapa').textContent = `GPS ativo (${bairro || 'região atual'}) — distâncias calculadas em km e ordenadas por proximidade.`;
+
             renderizarExternos(bairro);
-            renderizar();
-            toast(`Buscando ações em ${bairro || 'sua região'} + ${locaisExternosCache.length} instituições mapeadas.`);
+            await geocodificarTodosPontos();
+            toast(`GPS ativo! Mostrando pontos ordenados por distância em km.`);
           } catch (err) {
             alert(err.message || 'Erro ao consultar localização.');
           } finally {
@@ -748,11 +951,15 @@
         () => {
           btn.disabled = false;
           btn.innerHTML = htmlOriginal;
+          $('statusMapa').textContent = 'Permissão de GPS negada. Clique em qualquer pino no mapa para explorar.';
           alert('Permissão de localização negada. Digite seu bairro manualmente na busca.');
         },
         { timeout: 10000 }
       );
-    });
+    }
+
+    $('btnPertoDeMim').addEventListener('click', () => ativarGeolocalizacao(true));
+    $('btnCentralizarGps').addEventListener('click', () => ativarGeolocalizacao(false));
 
     ['searchInput', 'categoryFilter', 'onlyUrgent'].forEach(id => {
       $(id).addEventListener('input', renderizar);
@@ -760,6 +967,7 @@
     });
     $('btnRecarregar').addEventListener('click', carregar);
 
+    iniciarMapa();
     atualizarEstadoAdminUI();
     carregar();
   </script>
